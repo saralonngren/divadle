@@ -216,6 +216,8 @@ function iniciar(): void {
   chutes = salvo?.numero === numero && Array.isArray(salvo.chutes)
     ? salvo.chutes.flatMap((id) => porId.get(id) ?? [])
     : []
+  // Recarregar depois de acertar permite jogar de novo, com a mesma diva.
+  if (chutes.some((c) => c.id === resposta.id)) chutes = []
   el('numero').textContent = `#${numero}`
   busca.value = ''
   aviso.textContent = ''
@@ -225,7 +227,6 @@ function iniciar(): void {
   vitoria.hidden = true
   vitoria.replaceChildren()
   form.hidden = false
-  if (chutes.some((c) => c.id === resposta.id)) mostrarVitoria()
 }
 
 function virouODia(): boolean {
