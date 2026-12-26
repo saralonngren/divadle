@@ -49,7 +49,6 @@ let vistas: string[] = []
 let acertos = 0
 let resposta: Diva
 let musica: Musica
-let video = ''
 let chutes: Diva[] = []
 let sugestoes: Diva[] = []
 let ativa = -1
@@ -241,9 +240,9 @@ function player(): HTMLElement[] {
   quadroVideo.allow = 'encrypted-media; picture-in-picture; fullscreen'
   // O YouTube recusa a reprodução se não souber de qual site veio o pedido.
   quadroVideo.referrerPolicy = 'strict-origin-when-cross-origin'
-  quadroVideo.src = `https://www.youtube-nocookie.com/embed/${video}`
+  quadroVideo.src = `https://www.youtube-nocookie.com/embed/${musica.youtube}`
   const link = document.createElement('a')
-  link.href = `https://www.youtube.com/watch?v=${video}`
+  link.href = `https://www.youtube.com/watch?v=${musica.youtube}`
   link.target = '_blank'
   link.rel = 'noopener'
   link.textContent = 'Abrir no YouTube'
@@ -274,7 +273,7 @@ function mostrarVitoria(): void {
     ...(modoMusica ? [criar('p', `${modoLetra ? 'A música é ' : ''}“${musica.titulo}”, ${musica.ano}`)] : []),
     criar('p', `Você acertou em ${n} ${n === 1 ? 'tentativa' : 'tentativas'}. ${placar}`),
     botao, rodape,
-    ...(modoLetra ? player() : []),
+    ...(modoMusica ? player() : []),
   )
   vitoria.hidden = false
   form.hidden = true
@@ -319,7 +318,6 @@ function carregarDiario(): void {
     if (modoLetra) {
       const doDia = itemDoDia(numero, TRECHOS)
       musica = doDia
-      video = doDia.youtube
       el('musica').textContent = `“… ${doDia.trecho} …”`
     } else {
       musica = itemDoDia(numero, MUSICAS)

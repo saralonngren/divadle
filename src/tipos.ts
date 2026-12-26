@@ -18,13 +18,13 @@ export interface Musica {
   /** Id da diva em `divas.ts`. */
   diva: string
   ano: number
+  /** Id do vídeo oficial no YouTube, mostrado na vitória. */
+  youtube: string
 }
 
 /** Música do modo Letra, com um fragmento curto (até 5 palavras). */
 export interface Trecho extends Musica {
   trecho: string
-  /** Id do vídeo oficial no YouTube, mostrado na vitória. */
-  youtube: string
 }
 
 export type Status = 'certo' | 'parcial' | 'errado'

@@ -30,6 +30,7 @@ it('músicas têm títulos únicos, diva existente e ano plausível', () => {
     expect(diva, m.titulo).toBeDefined()
     expect(m.ano, m.titulo).toBeGreaterThanOrEqual(diva!.estreia)
     expect(m.ano, m.titulo).toBeLessThanOrEqual(2026)
+    expect(m.youtube, m.titulo).toMatch(/^[\w-]{11}$/)
   }
 })
 
@@ -44,7 +45,8 @@ it('trechos são curtos, não entregam o título e têm diva existente', () => {
     expect(t.trecho.split(' ').length, t.titulo).toBeLessThanOrEqual(5)
     expect(limpo(t.trecho), t.titulo).not.toContain(limpo(t.titulo))
     expect(DIVAS.some((d) => d.id === t.diva), t.titulo).toBe(true)
-    expect(t.youtube, t.titulo).toMatch(/^[\w-]{11}$/)
+    // A mesma música deve ter os mesmos dados nos dois modos.
+    expect(MUSICAS).toContainEqual({ titulo: t.titulo, diva: t.diva, ano: t.ano, youtube: t.youtube })
   }
 })
 
