@@ -1,0 +1,25 @@
+export interface Diva {
+  id: string
+  nome: string
+  apelidos: string[]
+  pais: string
+  nascimento: number
+  /** Ano do primeiro lançamento comercial, solo ou em grupo. */
+  estreia: number
+  carreira: 'solo' | 'grupo'
+  generos: string[]
+  idiomas: string[]
+  /** Altura em centímetros. */
+  altura: number
+}
+
+export type Status = 'certo' | 'parcial' | 'errado'
+export type Atributo =
+  | 'pais' | 'nascimento' | 'estreia' | 'carreira' | 'generos' | 'idiomas' | 'altura'
+
+export interface Resultado {
+  atributo: Atributo
+  status: Status
+  /** Direção do valor correto em relação ao chute. */
+  seta?: '↑' | '↓'
+}

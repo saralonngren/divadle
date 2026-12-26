@@ -1,0 +1,62 @@
+:root {
+  --fundo: #ffd7e4; --papel: #fff5f8; --tinta: #2c0b1e; --suave: #75405b;
+  --destaque: #c4005f; --linha: #e8a5bf;
+  --certo: #17703f; --parcial: #f3b91f; --errado: #a8232b;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; padding: 0 16px 48px; background: var(--fundo); color: var(--tinta);
+  font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+header { max-width: 900px; margin: 0 auto; padding: 28px 0 20px; text-align: center; }
+h1 {
+  margin: 0; font: italic 700 clamp(3.4rem, 15vw, 6.5rem)/.95 Didot, 'Bodoni MT', 'Playfair Display', Georgia, serif;
+  letter-spacing: -.03em; color: var(--destaque);
+}
+header p { margin: 10px 0 0; }
+#numero { color: var(--suave); }
+main { max-width: 900px; margin: 0 auto; }
+form { max-width: 520px; margin: 0 auto; }
+label { display: block; margin-bottom: 6px; font-weight: 600; }
+.campo { position: relative; display: flex; gap: 8px; }
+input {
+  flex: 1; min-width: 0; padding: 12px 14px; font: inherit; color: inherit;
+  background: var(--papel); border: 2px solid var(--tinta); border-radius: 8px;
+}
+input::placeholder { color: var(--suave); opacity: 1; }
+button {
+  padding: 12px 18px; font: inherit; font-weight: 700; color: #fff; background: var(--destaque);
+  border: 2px solid var(--destaque); border-radius: 8px; cursor: pointer;
+}
+button:hover { background: var(--tinta); border-color: var(--tinta); }
+:focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
+#sugestoes {
+  position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; right: 0; max-height: 280px; overflow-y: auto;
+  margin: 0; padding: 4px; list-style: none; background: var(--papel); border: 2px solid var(--tinta); border-radius: 8px;
+}
+#sugestoes li { padding: 10px 12px; border-radius: 5px; cursor: pointer; }
+#sugestoes li[aria-selected='true'], #sugestoes li:hover { background: var(--tinta); color: #fff; }
+.aviso { min-height: 1.5em; margin: 8px 0; text-align: center; }
+.quadro { position: relative; overflow-x: auto; margin-bottom: 24px; }
+table { width: 100%; min-width: 800px; border-collapse: separate; border-spacing: 4px; table-layout: fixed; }
+th { font-size: .85rem; font-weight: 600; }
+thead th { padding: 4px; color: var(--suave); }
+th:first-child { position: sticky; left: 0; z-index: 1; width: 112px; background: var(--fundo); text-align: left; }
+tbody th { padding: 8px 6px 8px 0; font-size: .95rem; line-height: 1.2; }
+td { height: 68px; padding: 6px 4px; border-radius: 6px; text-align: center; font-size: .85rem; font-weight: 600; line-height: 1.2; }
+.simbolo { display: block; font-size: 1.05rem; font-weight: 800; }
+.certo { background: var(--certo); color: #fff; }
+.parcial { background: var(--parcial); color: var(--tinta); }
+.errado { background: var(--errado); color: #fff; }
+.vitoria { max-width: 520px; margin: 0 auto 28px; padding: 24px; text-align: center; color: #fff; background: var(--tinta); border-radius: 12px; }
+.vitoria h2 { margin: 0; font: italic 700 2.4rem/1.1 Didot, 'Bodoni MT', Georgia, serif; }
+.vitoria p { margin: 10px 0; }
+.vitoria textarea { width: 100%; font: inherit; }
+.contagem { font-variant-numeric: tabular-nums; }
+details { max-width: 520px; margin: 0 auto; }
+summary { font-weight: 600; cursor: pointer; }
+.legenda { padding: 0; list-style: none; }
+.legenda li { display: flex; gap: 10px; align-items: baseline; margin: 6px 0; }
+.amostra { flex: none; width: 26px; border-radius: 4px; text-align: center; font-weight: 800; }
+.somente-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

@@ -1,0 +1,225 @@
+import { AGENDA } from './agenda'
+import { DIVAS } from './divas'
+import {
+  buscar, comparar, dataBrasilia, divaDoDia, msAteProxima, numeroDoDia, proximaSequencia, textoCompartilhar,
+  type Sequencia,
+} from './jogo'
+import type { Atributo, Diva, Resultado, Status } from './tipos'
+
+const CHAVE_JOGO = 'divadle:jogo'
+const CHAVE_SEQUENCIA = 'divadle:sequencia'
+
+const COLUNAS: Record<Atributo, { titulo: string; valor: (d: Diva) => string }> = {
+  pais: { titulo: 'País', valor: (d) => d.pais },
+  nascimento: { titulo: 'Nascimento', valor: (d) => String(d.nascimento) },
+  estreia: { titulo: 'Estreia', valor: (d) => String(d.estreia) },
+  carreira: { titulo: 'Carreira', valor: (d) => (d.carreira === 'solo' ? 'Sempre solo' : 'Passou por grupo') },
+  generos: { titulo: 'Gêneros', valor: (d) => d.generos.join(', ') },
+  idiomas: { titulo: 'Idiomas', valor: (d) => d.idiomas.join(', ') },
+  altura: { titulo: 'Altura', valor: (d) => `${(d.altura / 100).toFixed(2).replace('.', ',')} m` },
+}
+const SIMBOLO: Record<Status, string> = { certo: '✓', parcial: '≈', errado: '✗' }
+
+const porId = new Map(DIVAS.map((d) => [d.id, d]))
+const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
+const form = el<HTMLFormElement>('form')
+const busca = el<HTMLInputElement>('busca')
+const lista = el<HTMLUListElement>('sugestoes')
+const aviso = el('aviso')
+const quadro = el('quadro')
+const linhas = el('linhas')
+const vitoria = el('vitoria')
+
+let numero = 0
+let resposta: Diva
+let chutes: Diva[] = []
+let sugestoes: Diva[] = []
+let ativa = -1
+
+// O navegador pode bloquear o localStorage; nesse caso o jogo segue sem salvar.
+function ler<T>(chave: string): T | undefined {
+  try {
+    return (JSON.parse(localStorage.getItem(chave) ?? 'null') as T | null) ?? undefined
+  } catch {
+    return undefined
+  }
+}
+function salvar(chave: string, valor: unknown): void {
+  try {
+    localStorage.setItem(chave, JSON.stringify(valor))
+  } catch { /* sem armazenamento */ }
+}
+
+function criar(tag: string, texto = '', classe = ''): HTMLElement {
+  const e = document.createElement(tag)
+  e.textContent = texto
+  if (classe) e.className = classe
+  return e
+}
+
+function celula(diva: Diva, r: Resultado): HTMLElement {
+  const td = criar('td', '', r.status)
+  const simbolo = criar('span', r.seta ?? SIMBOLO[r.status], 'simbolo')
+  simbolo.setAttribute('aria-hidden', 'true')
+  const direcao = r.seta === '↑' ? 'o certo é maior' : 'o certo é menor'
+  const fala = r.seta ? `${r.status}, ${direcao}` : r.status
+  td.append(simbolo, COLUNAS[r.atributo].valor(diva), criar('span', ` (${fala})`, 'somente-leitor'))
+  return td
+}
+
+function linha(diva: Diva): HTMLElement {
+  const tr = criar('tr')
+  const nome = criar('th', diva.nome)
+  nome.setAttribute('scope', 'row')
+  tr.append(nome, ...comparar(diva, resposta).map((r) => celula(diva, r)))
+  return tr
+}
+
+function fecharSugestoes(): void {
+  sugestoes = []
+  ativa = -1
+  lista.hidden = true
+  lista.replaceChildren()
+  busca.setAttribute('aria-expanded', 'false')
+  busca.removeAttribute('aria-activedescendant')
+}
+
+function marcarAtiva(i: number): void {
+  ativa = i
+  ;[...lista.children].forEach((li, j) => li.setAttribute('aria-selected', String(j === i)))
+  busca.setAttribute('aria-activedescendant', `opcao-${i}`)
+  lista.children[i]?.scrollIntoView({ block: 'nearest' })
+}
+
+function abrirSugestoes(): void {
+  const achadas = buscar(busca.value, DIVAS, chutes.map((c) => c.id))
+  fecharSugestoes()
+  if (!achadas.length) return
+  sugestoes = achadas
+  lista.append(...achadas.map((d, i) => {
+    const li = criar('li', d.nome)
+    li.id = `opcao-${i}`
+    li.setAttribute('role', 'option')
+    li.addEventListener('pointerdown', (e) => e.preventDefault())
+    li.addEventListener('click', () => chutar(d))
+    return li
+  }))
+  lista.hidden = false
+  busca.setAttribute('aria-expanded', 'true')
+  marcarAtiva(0)
+}
+
+function chutar(diva: Diva): void {
+  if (virouODia()) return
+  chutes.push(diva)
+  salvar(CHAVE_JOGO, { numero, chutes: chutes.map((c) => c.id) })
+  busca.value = ''
+  aviso.textContent = ''
+  fecharSugestoes()
+  linhas.prepend(linha(diva))
+  quadro.hidden = false
+  if (diva.id === resposta.id) {
+    salvar(CHAVE_SEQUENCIA, proximaSequencia(ler<Sequencia>(CHAVE_SEQUENCIA), numero))
+    mostrarVitoria()
+    vitoria.focus()
+    vitoria.scrollIntoView({ block: 'center' })
+  } else {
+    busca.focus()
+  }
+}
+
+async function copiar(botao: HTMLElement): Promise<void> {
+  const texto = textoCompartilhar(numero, chutes, resposta)
+  try {
+    await navigator.clipboard.writeText(texto)
+    botao.textContent = 'Copiado!'
+    setTimeout(() => { botao.textContent = 'Copiar resultado' }, 2000)
+  } catch {
+    // Sem permissão para copiar: mostra o texto já selecionado.
+    const area = document.createElement('textarea')
+    area.readOnly = true
+    area.rows = Math.min(chutes.length + 2, 10)
+    area.value = texto
+    area.setAttribute('aria-label', 'Resultado para copiar')
+    botao.replaceWith(area)
+    area.select()
+  }
+}
+
+function mostrarVitoria(): void {
+  const n = chutes.length
+  const total = ler<Sequencia>(CHAVE_SEQUENCIA)?.total ?? 1
+  const botao = criar('button', 'Copiar resultado')
+  botao.addEventListener('click', () => void copiar(botao))
+  const contagem = criar('p', '', 'contagem')
+  contagem.id = 'contagem'
+  vitoria.replaceChildren(
+    criar('h2', `É ${resposta.nome}!`),
+    criar('p', `Você acertou em ${n} ${n === 1 ? 'tentativa' : 'tentativas'}. Sequência: ${total} ${total === 1 ? 'dia' : 'dias'}.`),
+    botao, contagem,
+  )
+  vitoria.hidden = false
+  form.hidden = true
+  atualizarContagem()
+}
+
+function atualizarContagem(): void {
+  const alvo = document.getElementById('contagem')
+  if (!alvo) return
+  const s = Math.floor(msAteProxima(new Date()) / 1000)
+  const partes = [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60]
+  alvo.textContent = `Próxima diva em ${partes.map((p) => String(p).padStart(2, '0')).join(':')}`
+}
+
+function iniciar(): void {
+  const hoje = dataBrasilia(new Date())
+  numero = numeroDoDia(hoje, AGENDA.inicio)
+  resposta = porId.get(divaDoDia(hoje, AGENDA))!
+  const salvo = ler<{ numero: number; chutes: string[] }>(CHAVE_JOGO)
+  chutes = salvo?.numero === numero && Array.isArray(salvo.chutes)
+    ? salvo.chutes.flatMap((id) => porId.get(id) ?? [])
+    : []
+  el('numero').textContent = `#${numero}`
+  busca.value = ''
+  aviso.textContent = ''
+  fecharSugestoes()
+  linhas.replaceChildren(...chutes.map(linha).reverse())
+  quadro.hidden = chutes.length === 0
+  vitoria.hidden = true
+  vitoria.replaceChildren()
+  form.hidden = false
+  if (chutes.some((c) => c.id === resposta.id)) mostrarVitoria()
+}
+
+function virouODia(): boolean {
+  if (numeroDoDia(dataBrasilia(new Date()), AGENDA.inicio) === numero) return false
+  iniciar()
+  aviso.textContent = 'Virou o dia! Tem diva nova para adivinhar.'
+  return true
+}
+
+el('cabecalho').append(...['Diva', ...Object.values(COLUNAS).map((c) => c.titulo)].map((t) => {
+  const th = criar('th', t)
+  th.setAttribute('scope', 'col')
+  return th
+}))
+
+busca.addEventListener('input', () => { aviso.textContent = ''; abrirSugestoes() })
+busca.addEventListener('blur', fecharSugestoes)
+busca.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') return fecharSugestoes()
+  if (!sugestoes.length || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return
+  e.preventDefault()
+  const passo = e.key === 'ArrowDown' ? 1 : -1
+  marcarAtiva((ativa + passo + sugestoes.length) % sugestoes.length)
+})
+form.addEventListener('submit', (e) => {
+  e.preventDefault()
+  // Ao clicar em "Chutar" a lista já fechou, então refaz a busca pelo texto.
+  const escolhida = sugestoes[ativa] ?? buscar(busca.value, DIVAS, chutes.map((c) => c.id))[0]
+  if (escolhida) chutar(escolhida)
+  else if (busca.value.trim()) aviso.textContent = 'Essa diva não está na lista ou você já chutou.'
+})
+setInterval(() => { if (!virouODia()) atualizarContagem() }, 1000)
+
+iniciar()

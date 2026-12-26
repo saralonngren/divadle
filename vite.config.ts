@@ -1,0 +1,4 @@
+import { defineConfig } from 'vite'
+
+// Caminhos relativos: o GitHub Pages serve o site em /divadle/, não na raiz.
+export default defineConfig({ base: './' })

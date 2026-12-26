@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Adivinhe a diva do pop do dia." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👑</text></svg>" />
+    <title>Divadle</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Divadle</h1>
+      <p>Quem é a diva do pop de hoje? <span id="numero"></span></p>
+    </header>
+    <main>
+      <section id="vitoria" class="vitoria" tabindex="-1" hidden></section>
+      <form id="form" autocomplete="off">
+        <label for="busca">Seu chute</label>
+        <div class="campo">
+          <input id="busca" type="text" placeholder="Digite o nome de uma diva" role="combobox"
+            aria-expanded="false" aria-controls="sugestoes" aria-autocomplete="list" spellcheck="false" />
+          <button type="submit">Chutar</button>
+          <ul id="sugestoes" role="listbox" aria-label="Divas" hidden></ul>
+        </div>
+      </form>
+      <p id="aviso" class="aviso" role="status"></p>
+      <div id="quadro" class="quadro" tabindex="0" role="region" aria-label="Seus chutes" hidden>
+        <table>
+          <thead><tr id="cabecalho"></tr></thead>
+          <tbody id="linhas"></tbody>
+        </table>
+      </div>
+      <details open>
+        <summary>Como jogar</summary>
+        <ul class="legenda">
+          <li><span class="amostra certo">✓</span> Igual à diva do dia</li>
+          <li><span class="amostra parcial">≈</span> Quase: mesmo continente, parte dos gêneros ou idiomas, ou altura a até 3 cm</li>
+          <li><span class="amostra errado">✗</span> Diferente</li>
+          <li><span class="amostra errado">↑</span> O valor certo é maior (ou mais recente); ↓ é menor (ou mais antigo)</li>
+        </ul>
+        <p>Tentativas ilimitadas. A diva muda à meia-noite de Brasília. Estreia é o ano do primeiro lançamento, solo ou em grupo. Alturas são aproximadas.</p>
+      </details>
+    </main>
+    <script type="module" src="/src/app.ts"></script>
+  </body>
+</html>
