@@ -2,6 +2,7 @@ import { expect, it } from 'vitest'
 import { AGENDA } from './agenda'
 import { DIVAS } from './divas'
 import { CONTINENTES } from './jogo'
+import { MUSICAS } from './musicas'
 
 it('ids são únicos e toda diva aparece uma única vez na agenda', () => {
   const ids = DIVAS.map((d) => d.id)
@@ -19,4 +20,18 @@ it.each(DIVAS.map((d) => [d.nome, d] as const))('%s tem dados completos e plaus�
     expect(lista.length).toBeGreaterThan(0)
     expect(new Set(lista).size).toBe(lista.length)
   }
+})
+
+it('músicas têm títulos únicos, diva existente e ano plausível', () => {
+  expect(new Set(MUSICAS.map((m) => m.titulo)).size).toBe(MUSICAS.length)
+  for (const m of MUSICAS) {
+    const diva = DIVAS.find((d) => d.id === m.diva)
+    expect(diva, m.titulo).toBeDefined()
+    expect(m.ano, m.titulo).toBeGreaterThanOrEqual(diva!.estreia)
+    expect(m.ano, m.titulo).toBeLessThanOrEqual(2026)
+  }
+})
+
+it('a dona da música nunca é a diva do dia do modo clássico', () => {
+  MUSICAS.forEach((m, i) => expect(m.diva).not.toBe(AGENDA.ordem[i % AGENDA.ordem.length]))
 })

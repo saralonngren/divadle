@@ -1,4 +1,4 @@
-import type { Atributo, Diva, Resultado, Status } from './tipos'
+import type { Atributo, Diva, Musica, Resultado, Status } from './tipos'
 
 export const CONTINENTES: Record<string, string> = {
   'Estados Unidos': 'América', Canadá: 'América', Brasil: 'América', Colômbia: 'América',
@@ -56,10 +56,14 @@ export function numeroDoDia(data: string, inicio: string): number {
   return Math.round((Date.parse(data) - Date.parse(inicio)) / DIA_MS) + 1
 }
 
+/** Item da lista para o dia `numero` (a partir de 1); recomeça no fim. */
+export function itemDoDia<T>(numero: number, lista: T[]): T {
+  const total = lista.length
+  return lista[(((numero - 1) % total) + total) % total]!
+}
+
 export function divaDoDia(data: string, agenda: Agenda): string {
-  const total = agenda.ordem.length
-  const indice = numeroDoDia(data, agenda.inicio) - 1
-  return agenda.ordem[((indice % total) + total) % total]!
+  return itemDoDia(numeroDoDia(data, agenda.inicio), agenda.ordem)
 }
 
 /** Brasília é UTC-3 o ano todo (sem horário de verão desde 2019). */
@@ -100,10 +104,23 @@ export function buscar(texto: string, divas: Diva[], chutadas: string[]): Diva[]
     !chutadas.includes(d.id) && [d.nome, ...d.apelidos].some((n) => normalizar(n).includes(alvo)))
 }
 
+/** Dicas do modo Música, liberadas conforme os erros. */
+export const DICAS = [
+  { titulo: 'Ano da música', erros: 2, valor: (_: Diva, m: Musica) => String(m.ano) },
+  { titulo: 'País da diva', erros: 4, valor: (d: Diva) => d.pais },
+  { titulo: 'Gêneros da diva', erros: 6, valor: (d: Diva) => d.generos.join(', ') },
+]
+
 const EMOJI: Record<Status, string> = { certo: '🟩', parcial: '🟨', errado: '🟥' }
+
+const acerteiEm = (titulo: string, n: number) =>
+  `${titulo}: acertei em ${n} ${n === 1 ? 'tentativa' : 'tentativas'}\n\n`
 
 export function textoCompartilhar(titulo: string, chutes: Diva[], resposta: Diva): string {
   const linhas = chutes.map((c) => comparar(c, resposta).map((r) => EMOJI[r.status]).join(''))
-  const n = chutes.length
-  return `${titulo}: acertei em ${n} ${n === 1 ? 'tentativa' : 'tentativas'}\n\n${linhas.join('\n')}`
+  return acerteiEm(titulo, chutes.length) + linhas.join('\n')
+}
+
+export function textoCompartilharMusica(titulo: string, tentativas: number): string {
+  return acerteiEm(titulo, tentativas) + EMOJI.errado.repeat(tentativas - 1) + EMOJI.certo
 }

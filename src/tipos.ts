@@ -13,6 +13,13 @@ export interface Diva {
   altura: number
 }
 
+export interface Musica {
+  titulo: string
+  /** Id da diva em `divas.ts`. */
+  diva: string
+  ano: number
+}
+
 export type Status = 'certo' | 'parcial' | 'errado'
 export type Atributo =
   | 'pais' | 'nascimento' | 'estreia' | 'carreira' | 'generos' | 'idiomas' | 'altura'

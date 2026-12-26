@@ -1,19 +1,23 @@
 import { AGENDA } from './agenda'
 import { DIVAS } from './divas'
 import {
-  buscar, comparar, dataBrasilia, divaDoDia, msAteProxima, numeroDoDia, proximaSequencia, sortear, textoCompartilhar,
+  buscar, comparar, dataBrasilia, DICAS, divaDoDia, itemDoDia, msAteProxima, numeroDoDia, proximaSequencia, sortear,
+  textoCompartilhar, textoCompartilharMusica,
   type Sequencia,
 } from './jogo'
-import type { Atributo, Diva, Resultado, Status } from './tipos'
+import { MUSICAS } from './musicas'
+import type { Atributo, Diva, Musica, Resultado, Status } from './tipos'
 
-const CHAVE_JOGO = 'divadle:jogo'
-const CHAVE_SEQUENCIA = 'divadle:sequencia'
 const CHAVE_LIVRE = 'divadle:offlimits'
 
 interface JogoLivre { resposta: string; chutes: string[]; vistas: string[]; acertos: number }
 
 /** No modo Off Limits as divas são sorteadas e não há limite por dia. */
 const livre = document.body.dataset.modo === 'offlimits'
+/** No modo Música o jogo mostra um título e a pessoa adivinha a dona. */
+const modoMusica = document.body.dataset.modo === 'musica'
+const CHAVE_JOGO = modoMusica ? 'divadle:musica' : 'divadle:jogo'
+const CHAVE_SEQUENCIA = modoMusica ? 'divadle:musica:sequencia' : 'divadle:sequencia'
 
 const COLUNAS: Record<Atributo, { titulo: string; valor: (d: Diva) => string }> = {
   pais: { titulo: 'País', valor: (d) => d.pais },
@@ -41,6 +45,7 @@ let numero = 0
 let vistas: string[] = []
 let acertos = 0
 let resposta: Diva
+let musica: Musica
 let chutes: Diva[] = []
 let sugestoes: Diva[] = []
 let ativa = -1
@@ -77,11 +82,34 @@ function celula(diva: Diva, r: Resultado): HTMLElement {
   return td
 }
 
+function celulaMusica(diva: Diva): HTMLElement {
+  const certo = diva.id === resposta.id
+  const td = criar('td', '', certo ? 'certo' : 'errado')
+  const simbolo = criar('span', certo ? '✓' : '✗', 'simbolo')
+  simbolo.setAttribute('aria-hidden', 'true')
+  td.append(simbolo, certo ? 'Acertou!' : 'Errou')
+  return td
+}
+
+function mostrarDicas(): void {
+  if (!modoMusica) return
+  const erros = chutes.filter((c) => c.id !== resposta.id).length
+  el('dicas').replaceChildren(...DICAS.map((dica) => {
+    const falta = dica.erros - erros
+    const li = criar('li', '', falta > 0 ? 'fechada' : '')
+    li.append(
+      criar('strong', dica.titulo),
+      criar('span', falta > 0 ? `em ${falta} ${falta === 1 ? 'erro' : 'erros'}` : dica.valor(resposta, musica)),
+    )
+    return li
+  }))
+}
+
 function linha(diva: Diva): HTMLElement {
   const tr = criar('tr')
   const nome = criar('th', diva.nome)
   nome.setAttribute('scope', 'row')
-  tr.append(nome, ...comparar(diva, resposta).map((r) => celula(diva, r)))
+  tr.append(nome, ...(modoMusica ? [celulaMusica(diva)] : comparar(diva, resposta).map((r) => celula(diva, r))))
   return tr
 }
 
@@ -165,6 +193,7 @@ async function chutar(diva: Diva): Promise<void> {
       botaoChutar.disabled = false
     }
   }
+  mostrarDicas()
   if (acertou) {
     mostrarVitoria()
     vitoria.focus()
@@ -181,7 +210,9 @@ function salvarJogo(): void {
 }
 
 async function copiar(botao: HTMLElement): Promise<void> {
-  const texto = textoCompartilhar(livre ? 'Divadle Off Limits' : `Divadle #${numero}`, chutes, resposta)
+  const texto = modoMusica
+    ? textoCompartilharMusica(`Divadle Música #${numero}`, chutes.length)
+    : textoCompartilhar(livre ? 'Divadle Off Limits' : `Divadle #${numero}`, chutes, resposta)
   try {
     await navigator.clipboard.writeText(texto)
     botao.textContent = 'Copiado!'
@@ -217,6 +248,7 @@ function mostrarVitoria(): void {
   }
   vitoria.replaceChildren(
     criar('h2', `É ${resposta.nome}!`),
+    ...(modoMusica ? [criar('p', `“${musica.titulo}”, ${musica.ano}`)] : []),
     criar('p', `Você acertou em ${n} ${n === 1 ? 'tentativa' : 'tentativas'}. ${placar}`),
     botao, rodape,
   )
@@ -230,7 +262,7 @@ function atualizarContagem(): void {
   if (!alvo) return
   const s = Math.floor(msAteProxima(new Date()) / 1000)
   const partes = [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60]
-  alvo.textContent = `Próxima diva em ${partes.map((p) => String(p).padStart(2, '0')).join(':')}`
+  alvo.textContent = `Próxima ${modoMusica ? 'música' : 'diva'} em ${partes.map((p) => String(p).padStart(2, '0')).join(':')}`
 }
 
 function mostrarAcertos(): void {
@@ -259,7 +291,11 @@ function carregarLivre(): void {
 function carregarDiario(): void {
   const hoje = dataBrasilia(new Date())
   numero = numeroDoDia(hoje, AGENDA.inicio)
-  resposta = porId.get(divaDoDia(hoje, AGENDA))!
+  if (modoMusica) {
+    musica = itemDoDia(numero, MUSICAS)
+    el('musica').textContent = `“${musica.titulo}”`
+  }
+  resposta = porId.get(modoMusica ? musica.diva : divaDoDia(hoje, AGENDA))!
   const salvo = ler<{ numero: number; chutes: string[] }>(CHAVE_JOGO)
   chutes = salvo?.numero === numero && Array.isArray(salvo.chutes)
     ? salvo.chutes.flatMap((id) => porId.get(id) ?? [])
@@ -277,6 +313,7 @@ function iniciar(): void {
   fecharSugestoes()
   linhas.replaceChildren(...chutes.map(linha).reverse())
   quadro.hidden = chutes.length === 0
+  mostrarDicas()
   vitoria.hidden = true
   vitoria.replaceChildren()
   form.hidden = false
@@ -286,11 +323,11 @@ function virouODia(): boolean {
   if (livre) return false
   if (numeroDoDia(dataBrasilia(new Date()), AGENDA.inicio) === numero) return false
   iniciar()
-  aviso.textContent = 'Virou o dia! Tem diva nova para adivinhar.'
+  aviso.textContent = `Virou o dia! Tem ${modoMusica ? 'música' : 'diva'} nova para adivinhar.`
   return true
 }
 
-el('cabecalho').append(...['Diva', ...Object.values(COLUNAS).map((c) => c.titulo)].map((t) => {
+el('cabecalho').append(...['Diva', ...(modoMusica ? ['Resultado'] : Object.values(COLUNAS).map((c) => c.titulo))].map((t) => {
   const th = criar('th', t)
   th.setAttribute('scope', 'col')
   return th

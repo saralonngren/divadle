@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Adivinhe qual diva do pop é a dona da música do dia." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👑</text></svg>" />
+    <title>Divadle Música</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body data-modo="musica">
+    <header>
+      <h1>Divadle</h1>
+      <nav aria-label="Modos de jogo">
+        <a href="../">Diva do dia</a>
+        <a href="./" aria-current="page">Música do dia</a>
+        <a href="../offlimits/">Off Limits</a>
+      </nav>
+      <p>De qual diva do pop é esta música? <span id="numero"></span></p>
+    </header>
+    <main>
+      <h2 id="musica" class="musica"></h2>
+      <ul id="dicas" class="dicas" aria-label="Dicas"></ul>
+      <section id="vitoria" class="vitoria" tabindex="-1" hidden></section>
+      <form id="form" autocomplete="off">
+        <label for="busca">Seu chute</label>
+        <div class="campo">
+          <input id="busca" type="text" placeholder="Digite o nome de uma diva" role="combobox"
+            aria-expanded="false" aria-controls="sugestoes" aria-autocomplete="list" spellcheck="false" />
+          <button type="submit">Chutar</button>
+          <ul id="sugestoes" role="listbox" aria-label="Divas" hidden></ul>
+        </div>
+      </form>
+      <p id="aviso" class="aviso" role="status"></p>
+      <div id="quadro" class="quadro" tabindex="0" role="region" aria-label="Seus chutes" hidden>
+        <table>
+          <thead><tr id="cabecalho"></tr></thead>
+          <tbody id="linhas"></tbody>
+        </table>
+      </div>
+      <details open>
+        <summary>Como jogar</summary>
+        <p>Leia o título e chute a diva que gravou a música. Tentativas ilimitadas. Cada erro deixa você mais perto da próxima dica: ano, país e gêneros. A música muda à meia-noite de Brasília.</p>
+      </details>
+    </main>
+    <script type="module" src="/src/app.ts"></script>
+  </body>
+</html>

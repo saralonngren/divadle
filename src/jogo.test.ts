@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buscar, comparar, dataBrasilia, divaDoDia, msAteProxima, numeroDoDia, proximaSequencia, sortear, textoCompartilhar } from './jogo'
+import { buscar, comparar, dataBrasilia, divaDoDia, msAteProxima, numeroDoDia, proximaSequencia, sortear, textoCompartilhar, textoCompartilharMusica } from './jogo'
 import type { Diva } from './tipos'
 
 const base: Diva = {
@@ -93,6 +93,10 @@ describe('buscar', () => {
 })
 
 describe('textoCompartilhar', () => {
+  it('no modo Música usa um emoji por tentativa', () => {
+    expect(textoCompartilharMusica('Divadle Música #2', 3)).toBe('Divadle Música #2: acertei em 3 tentativas\n\n🟥🟥🟩')
+    expect(textoCompartilharMusica('Divadle Música #2', 1)).toBe('Divadle Música #2: acertei em 1 tentativa\n\n🟩')
+  })
   it('mostra emojis sem revelar nomes', () => {
     const t = textoCompartilhar('Divadle #3', [{ ...base, pais: 'Canadá', altura: 150 }, base], base)
     expect(t).toBe('Divadle #3: acertei em 2 tentativas\n\n🟨🟩🟩🟩🟩🟩🟥\n🟩🟩🟩🟩🟩🟩🟩')

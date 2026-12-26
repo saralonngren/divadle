@@ -15,8 +15,8 @@ h1 {
   letter-spacing: -.03em; color: var(--destaque);
 }
 header p { margin: 10px 0 0; }
-nav { display: flex; justify-content: center; gap: 8px; margin-top: 14px; }
-nav a { padding: 8px 14px; color: var(--tinta); font-weight: 600; text-underline-offset: 4px; border-radius: 8px; }
+nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+nav a { padding: 8px 10px; color: var(--tinta); font-weight: 600; text-underline-offset: 4px; border-radius: 8px; }
 nav a[aria-current] { background: var(--tinta); color: #fff; text-decoration: none; }
 #numero { color: var(--suave); }
 main { max-width: 900px; margin: 0 auto; }
@@ -54,6 +54,15 @@ td { height: 68px; padding: 6px 4px; border-radius: 6px; text-align: center; fon
 .parcial { background: var(--parcial); color: var(--tinta); }
 .errado { background: var(--errado); color: #fff; }
 td.oculta { background: var(--linha); color: transparent; }
+.musica { margin: 4px 0 20px; text-align: center; font: italic 700 clamp(2rem, 8vw, 3.4rem)/1.1 Didot, 'Bodoni MT', Georgia, serif; text-wrap: balance; }
+.dicas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 520px; margin: 0 auto 24px; padding: 0; list-style: none; }
+.dicas li { padding: 10px 6px; text-align: center; background: var(--papel); border: 2px solid var(--tinta); border-radius: 8px; line-height: 1.25; }
+.dicas .fechada { color: var(--suave); background: none; border: 2px dashed var(--suave); }
+.dicas strong, .dicas span { display: block; font-size: .85rem; }
+[data-modo='musica'] .quadro { max-width: 520px; margin-inline: auto; }
+[data-modo='musica'] table { min-width: 0; }
+[data-modo='musica'] th:first-child { width: 55%; }
+[data-modo='musica'] td { height: 52px; }
 .vitoria { max-width: 520px; margin: 0 auto 28px; padding: 24px; text-align: center; color: #fff; background: var(--tinta); border-radius: 12px; }
 .vitoria h2 { margin: 0; font: italic 700 2.4rem/1.1 Didot, 'Bodoni MT', Georgia, serif; }
 .vitoria p { margin: 10px 0; }
