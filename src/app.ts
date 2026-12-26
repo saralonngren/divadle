@@ -49,6 +49,7 @@ let vistas: string[] = []
 let acertos = 0
 let resposta: Diva
 let musica: Musica
+let video = ''
 let chutes: Diva[] = []
 let sugestoes: Diva[] = []
 let ativa = -1
@@ -232,6 +233,25 @@ async function copiar(botao: HTMLElement): Promise<void> {
   }
 }
 
+/** Player da música; só é criado na vitória, para não entregar a resposta antes. */
+function player(): HTMLElement[] {
+  const quadroVideo = document.createElement('iframe')
+  quadroVideo.className = 'video'
+  quadroVideo.title = `Vídeo de “${musica.titulo}” no YouTube`
+  quadroVideo.allow = 'encrypted-media; picture-in-picture; fullscreen'
+  // O YouTube recusa a reprodução se não souber de qual site veio o pedido.
+  quadroVideo.referrerPolicy = 'strict-origin-when-cross-origin'
+  quadroVideo.src = `https://www.youtube-nocookie.com/embed/${video}`
+  const link = document.createElement('a')
+  link.href = `https://www.youtube.com/watch?v=${video}`
+  link.target = '_blank'
+  link.rel = 'noopener'
+  link.textContent = 'Abrir no YouTube'
+  const p = criar('p')
+  p.append(link)
+  return [quadroVideo, p]
+}
+
 function mostrarVitoria(): void {
   const n = chutes.length
   const total = livre ? acertos : (ler<Sequencia>(CHAVE_SEQUENCIA)?.total ?? 1)
@@ -254,6 +274,7 @@ function mostrarVitoria(): void {
     ...(modoMusica ? [criar('p', `${modoLetra ? 'A música é ' : ''}“${musica.titulo}”, ${musica.ano}`)] : []),
     criar('p', `Você acertou em ${n} ${n === 1 ? 'tentativa' : 'tentativas'}. ${placar}`),
     botao, rodape,
+    ...(modoLetra ? player() : []),
   )
   vitoria.hidden = false
   form.hidden = true
@@ -298,6 +319,7 @@ function carregarDiario(): void {
     if (modoLetra) {
       const doDia = itemDoDia(numero, TRECHOS)
       musica = doDia
+      video = doDia.youtube
       el('musica').textContent = `“… ${doDia.trecho} …”`
     } else {
       musica = itemDoDia(numero, MUSICAS)

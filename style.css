@@ -68,6 +68,8 @@ td.oculta { background: var(--linha); color: transparent; }
 .vitoria p { margin: 10px 0; }
 .vitoria .proxima { margin-left: 8px; color: var(--tinta); background: var(--papel); border-color: var(--papel); }
 .vitoria button:not(:disabled):hover { color: #fff; background: var(--tinta); border-color: #fff; }
+.video { display: block; width: 100%; aspect-ratio: 16 / 9; margin-top: 16px; border: 0; border-radius: 8px; background: #000; }
+.vitoria a { color: #fff; }
 .vitoria textarea { width: 100%; font: inherit; }
 .contagem { font-variant-numeric: tabular-nums; }
 details { max-width: 520px; margin: 0 auto; }

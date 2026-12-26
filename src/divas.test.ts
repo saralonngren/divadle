@@ -44,6 +44,7 @@ it('trechos são curtos, não entregam o título e têm diva existente', () => {
     expect(t.trecho.split(' ').length, t.titulo).toBeLessThanOrEqual(5)
     expect(limpo(t.trecho), t.titulo).not.toContain(limpo(t.titulo))
     expect(DIVAS.some((d) => d.id === t.diva), t.titulo).toBe(true)
+    expect(t.youtube, t.titulo).toMatch(/^[\w-]{11}$/)
   }
 })
 

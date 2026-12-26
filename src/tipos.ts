@@ -23,6 +23,8 @@ export interface Musica {
 /** Música do modo Letra, com um fragmento curto (até 5 palavras). */
 export interface Trecho extends Musica {
   trecho: string
+  /** Id do vídeo oficial no YouTube, mostrado na vitória. */
+  youtube: string
 }
 
 export type Status = 'certo' | 'parcial' | 'errado'
