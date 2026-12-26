@@ -3,6 +3,7 @@ import { AGENDA } from './agenda'
 import { DIVAS } from './divas'
 import { CONTINENTES } from './jogo'
 import { MUSICAS } from './musicas'
+import { POLEMICAS } from './polemicas'
 import { TRECHOS } from './trechos'
 
 it('ids são únicos e toda diva aparece uma única vez na agenda', () => {
@@ -52,4 +53,18 @@ it('trechos são curtos, não entregam o título e têm diva existente', () => {
 
 it('nos primeiros dias, os três modos têm divas diferentes', () => {
   TRECHOS.forEach((t, i) => expect([AGENDA.ordem[i], MUSICAS[i]?.diva]).not.toContain(t.diva))
+})
+
+it('polêmicas têm diva existente, fonte e pista sem o nome dela', () => {
+  expect(new Set(POLEMICAS.map((p) => p.diva)).size).toBe(POLEMICAS.length)
+  POLEMICAS.forEach((p, i) => {
+    const diva = DIVAS.find((d) => d.id === p.diva)!
+    expect(diva, p.diva).toBeDefined()
+    for (const nome of [diva.nome, ...diva.nome.split(' '), ...diva.apelidos]) {
+      if (nome.length > 2) expect(p.pista.toLowerCase(), p.diva).not.toContain(nome.toLowerCase())
+    }
+    expect(p.fonte.url).toMatch(/^https:\/\//)
+    expect(p.ano, p.diva).toBeGreaterThanOrEqual(diva.estreia)
+    expect([AGENDA.ordem[i], MUSICAS[i]?.diva, TRECHOS[i]?.diva]).not.toContain(p.diva)
+  })
 })

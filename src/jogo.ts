@@ -1,4 +1,4 @@
-import type { Atributo, Diva, Musica, Resultado, Status } from './tipos'
+import type { Atributo, Diva, Resultado, Status } from './tipos'
 
 export const CONTINENTES: Record<string, string> = {
   'Estados Unidos': 'América', Canadá: 'América', Brasil: 'América', Colômbia: 'América',
@@ -104,9 +104,9 @@ export function buscar(texto: string, divas: Diva[], chutadas: string[]): Diva[]
     !chutadas.includes(d.id) && [d.nome, ...d.apelidos].some((n) => normalizar(n).includes(alvo)))
 }
 
-/** Dicas do modo Música, liberadas conforme os erros. */
+/** Dicas dos modos Música, Letra e Polêmica, liberadas conforme os erros. */
 export const DICAS = [
-  { titulo: 'Ano da música', erros: 2, valor: (_: Diva, m: Musica) => String(m.ano) },
+  { titulo: 'Ano', erros: 2, valor: (_: Diva, ano: number) => String(ano) },
   { titulo: 'País da diva', erros: 4, valor: (d: Diva) => d.pais },
   { titulo: 'Gêneros da diva', erros: 6, valor: (d: Diva) => d.generos.join(', ') },
 ]

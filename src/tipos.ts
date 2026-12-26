@@ -27,6 +27,16 @@ export interface Trecho extends Musica {
   trecho: string
 }
 
+export interface Polemica {
+  diva: string
+  ano: number
+  /** O que aparece antes de acertar, sem nomes. */
+  pista: string
+  /** O que aparece na vitória. */
+  historia: string
+  fonte: { nome: string; url: string }
+}
+
 export type Status = 'certo' | 'parcial' | 'errado'
 export type Atributo =
   | 'pais' | 'nascimento' | 'estreia' | 'carreira' | 'generos' | 'idiomas' | 'altura'
