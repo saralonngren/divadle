@@ -73,6 +73,23 @@ export function proximaSequencia(anterior: Sequencia | undefined, dia: number): 
   return { dia, total: anterior?.dia === dia - 1 ? anterior.total + 1 : 1 }
 }
 
+/**
+ * Sorteia uma diva ainda não vista. Quando todas já saíram, o ciclo recomeça
+ * sem repetir a última.
+ */
+export function sortear(
+  ids: string[], vistas: string[], aleatorio: () => number = Math.random,
+): { id: string; vistas: string[] } {
+  let anteriores = vistas
+  let restantes = ids.filter((id) => !anteriores.includes(id))
+  if (!restantes.length) {
+    anteriores = []
+    restantes = ids.filter((id) => id !== vistas.at(-1))
+  }
+  const id = restantes[Math.floor(aleatorio() * restantes.length)]!
+  return { id, vistas: [...anteriores, id] }
+}
+
 const normalizar = (s: string) =>
   s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
 
@@ -85,8 +102,8 @@ export function buscar(texto: string, divas: Diva[], chutadas: string[]): Diva[]
 
 const EMOJI: Record<Status, string> = { certo: '🟩', parcial: '🟨', errado: '🟥' }
 
-export function textoCompartilhar(numero: number, chutes: Diva[], resposta: Diva): string {
+export function textoCompartilhar(titulo: string, chutes: Diva[], resposta: Diva): string {
   const linhas = chutes.map((c) => comparar(c, resposta).map((r) => EMOJI[r.status]).join(''))
   const n = chutes.length
-  return `Divadle #${numero}: acertei em ${n} ${n === 1 ? 'tentativa' : 'tentativas'}\n\n${linhas.join('\n')}`
+  return `${titulo}: acertei em ${n} ${n === 1 ? 'tentativa' : 'tentativas'}\n\n${linhas.join('\n')}`
 }

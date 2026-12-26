@@ -1,13 +1,19 @@
 import { AGENDA } from './agenda'
 import { DIVAS } from './divas'
 import {
-  buscar, comparar, dataBrasilia, divaDoDia, msAteProxima, numeroDoDia, proximaSequencia, textoCompartilhar,
+  buscar, comparar, dataBrasilia, divaDoDia, msAteProxima, numeroDoDia, proximaSequencia, sortear, textoCompartilhar,
   type Sequencia,
 } from './jogo'
 import type { Atributo, Diva, Resultado, Status } from './tipos'
 
 const CHAVE_JOGO = 'divadle:jogo'
 const CHAVE_SEQUENCIA = 'divadle:sequencia'
+const CHAVE_LIVRE = 'divadle:offlimits'
+
+interface JogoLivre { resposta: string; chutes: string[]; vistas: string[]; acertos: number }
+
+/** No modo Off Limits as divas são sorteadas e não há limite por dia. */
+const livre = document.body.dataset.modo === 'offlimits'
 
 const COLUNAS: Record<Atributo, { titulo: string; valor: (d: Diva) => string }> = {
   pais: { titulo: 'País', valor: (d) => d.pais },
@@ -32,6 +38,8 @@ const linhas = el('linhas')
 const vitoria = el('vitoria')
 
 let numero = 0
+let vistas: string[] = []
+let acertos = 0
 let resposta: Diva
 let chutes: Diva[] = []
 let sugestoes: Diva[] = []
@@ -136,7 +144,6 @@ function abrirSugestoes(): void {
 async function chutar(diva: Diva): Promise<void> {
   if (revelando || virouODia()) return
   chutes.push(diva)
-  salvar(CHAVE_JOGO, { numero, chutes: chutes.map((c) => c.id) })
   busca.value = ''
   aviso.textContent = ''
   fecharSugestoes()
@@ -145,7 +152,9 @@ async function chutar(diva: Diva): Promise<void> {
   quadro.hidden = false
   const acertou = diva.id === resposta.id
   // Salva antes da animação, para não perder nada se a página for recarregada no meio.
-  if (acertou) salvar(CHAVE_SEQUENCIA, proximaSequencia(ler<Sequencia>(CHAVE_SEQUENCIA), numero))
+  if (acertou && livre) acertos++
+  if (acertou && !livre) salvar(CHAVE_SEQUENCIA, proximaSequencia(ler<Sequencia>(CHAVE_SEQUENCIA), numero))
+  salvarJogo()
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     revelando = true
     botaoChutar.disabled = true
@@ -165,8 +174,14 @@ async function chutar(diva: Diva): Promise<void> {
   }
 }
 
+function salvarJogo(): void {
+  const ids = chutes.map((c) => c.id)
+  if (livre) salvar(CHAVE_LIVRE, { resposta: resposta.id, chutes: ids, vistas, acertos } satisfies JogoLivre)
+  else salvar(CHAVE_JOGO, { numero, chutes: ids })
+}
+
 async function copiar(botao: HTMLElement): Promise<void> {
-  const texto = textoCompartilhar(numero, chutes, resposta)
+  const texto = textoCompartilhar(livre ? 'Divadle Off Limits' : `Divadle #${numero}`, chutes, resposta)
   try {
     await navigator.clipboard.writeText(texto)
     botao.textContent = 'Copiado!'
@@ -185,15 +200,25 @@ async function copiar(botao: HTMLElement): Promise<void> {
 
 function mostrarVitoria(): void {
   const n = chutes.length
-  const total = ler<Sequencia>(CHAVE_SEQUENCIA)?.total ?? 1
+  const total = livre ? acertos : (ler<Sequencia>(CHAVE_SEQUENCIA)?.total ?? 1)
+  const placar = livre
+    ? `Total: ${total} ${total === 1 ? 'diva' : 'divas'}.`
+    : `Sequência: ${total} ${total === 1 ? 'dia' : 'dias'}.`
   const botao = criar('button', 'Copiar resultado')
   botao.addEventListener('click', () => void copiar(botao))
-  const contagem = criar('p', '', 'contagem')
-  contagem.id = 'contagem'
+  let rodape: HTMLElement
+  if (livre) {
+    rodape = criar('button', 'Próxima diva', 'proxima')
+    rodape.addEventListener('click', () => { iniciar(); busca.focus() })
+    mostrarAcertos()
+  } else {
+    rodape = criar('p', '', 'contagem')
+    rodape.id = 'contagem'
+  }
   vitoria.replaceChildren(
     criar('h2', `É ${resposta.nome}!`),
-    criar('p', `Você acertou em ${n} ${n === 1 ? 'tentativa' : 'tentativas'}. Sequência: ${total} ${total === 1 ? 'dia' : 'dias'}.`),
-    botao, contagem,
+    criar('p', `Você acertou em ${n} ${n === 1 ? 'tentativa' : 'tentativas'}. ${placar}`),
+    botao, rodape,
   )
   vitoria.hidden = false
   form.hidden = true
@@ -208,7 +233,30 @@ function atualizarContagem(): void {
   alvo.textContent = `Próxima diva em ${partes.map((p) => String(p).padStart(2, '0')).join(':')}`
 }
 
-function iniciar(): void {
+function mostrarAcertos(): void {
+  el('numero').textContent = `Divas acertadas: ${acertos}`
+}
+
+function carregarLivre(): void {
+  const salvo = ler<JogoLivre>(CHAVE_LIVRE)
+  vistas = Array.isArray(salvo?.vistas) ? salvo.vistas.filter((id) => porId.has(id)) : []
+  acertos = Number(salvo?.acertos) || 0
+  const anterior = porId.get(salvo?.resposta ?? '')
+  const ids = Array.isArray(salvo?.chutes) ? salvo.chutes : []
+  if (anterior && !ids.includes(anterior.id)) {
+    resposta = anterior
+    chutes = ids.flatMap((id) => porId.get(id) ?? [])
+  } else {
+    const sorteio = sortear(DIVAS.map((d) => d.id), vistas)
+    vistas = sorteio.vistas
+    resposta = porId.get(sorteio.id)!
+    chutes = []
+    salvarJogo()
+  }
+  mostrarAcertos()
+}
+
+function carregarDiario(): void {
   const hoje = dataBrasilia(new Date())
   numero = numeroDoDia(hoje, AGENDA.inicio)
   resposta = porId.get(divaDoDia(hoje, AGENDA))!
@@ -219,6 +267,11 @@ function iniciar(): void {
   // Recarregar depois de acertar permite jogar de novo, com a mesma diva.
   if (chutes.some((c) => c.id === resposta.id)) chutes = []
   el('numero').textContent = `#${numero}`
+}
+
+function iniciar(): void {
+  if (livre) carregarLivre()
+  else carregarDiario()
   busca.value = ''
   aviso.textContent = ''
   fecharSugestoes()
@@ -230,6 +283,7 @@ function iniciar(): void {
 }
 
 function virouODia(): boolean {
+  if (livre) return false
   if (numeroDoDia(dataBrasilia(new Date()), AGENDA.inicio) === numero) return false
   iniciar()
   aviso.textContent = 'Virou o dia! Tem diva nova para adivinhar.'

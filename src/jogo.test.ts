@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buscar, comparar, dataBrasilia, divaDoDia, msAteProxima, numeroDoDia, proximaSequencia, textoCompartilhar } from './jogo'
+import { buscar, comparar, dataBrasilia, divaDoDia, msAteProxima, numeroDoDia, proximaSequencia, sortear, textoCompartilhar } from './jogo'
 import type { Diva } from './tipos'
 
 const base: Diva = {
@@ -65,6 +65,21 @@ describe('dia', () => {
   })
 })
 
+describe('sortear', () => {
+  it('passa por todas sem repetir e recomeça sem repetir a última', () => {
+    const ids = ['a', 'b', 'c', 'd']
+    let vistas: string[] = []
+    const saidas: string[] = []
+    for (let i = 0; i < 40; i++) {
+      const s = sortear(ids, vistas)
+      vistas = s.vistas
+      saidas.push(s.id)
+    }
+    for (let i = 0; i < 40; i += 4) expect(new Set(saidas.slice(i, i + 4)).size).toBe(4)
+    for (let i = 1; i < 40; i++) expect(saidas[i]).not.toBe(saidas[i - 1])
+  })
+})
+
 describe('buscar', () => {
   const lista = [base, { ...base, id: 'b', nome: 'Madonna', apelidos: [] }]
   it('ignora acentos e maiúsculas e olha apelidos', () => {
@@ -79,8 +94,8 @@ describe('buscar', () => {
 
 describe('textoCompartilhar', () => {
   it('mostra emojis sem revelar nomes', () => {
-    const t = textoCompartilhar(3, [{ ...base, pais: 'Canadá', altura: 150 }, base], base)
+    const t = textoCompartilhar('Divadle #3', [{ ...base, pais: 'Canadá', altura: 150 }, base], base)
     expect(t).toBe('Divadle #3: acertei em 2 tentativas\n\n🟨🟩🟩🟩🟩🟩🟥\n🟩🟩🟩🟩🟩🟩🟩')
-    expect(textoCompartilhar(3, [base], base)).toContain('1 tentativa\n')
+    expect(textoCompartilhar('Divadle #3', [base], base)).toContain('1 tentativa\n')
   })
 })
