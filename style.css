@@ -29,7 +29,8 @@ button {
   padding: 12px 18px; font: inherit; font-weight: 700; color: #fff; background: var(--destaque);
   border: 2px solid var(--destaque); border-radius: 8px; cursor: pointer;
 }
-button:hover { background: var(--tinta); border-color: var(--tinta); }
+button:disabled { opacity: .5; cursor: default; }
+button:not(:disabled):hover { background: var(--tinta); border-color: var(--tinta); }
 :focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
 #sugestoes {
   position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; right: 0; max-height: 280px; overflow-y: auto;
@@ -49,6 +50,7 @@ td { height: 68px; padding: 6px 4px; border-radius: 6px; text-align: center; fon
 .certo { background: var(--certo); color: #fff; }
 .parcial { background: var(--parcial); color: var(--tinta); }
 .errado { background: var(--errado); color: #fff; }
+td.oculta { background: var(--linha); color: transparent; }
 .vitoria { max-width: 520px; margin: 0 auto 28px; padding: 24px; text-align: center; color: #fff; background: var(--tinta); border-radius: 12px; }
 .vitoria h2 { margin: 0; font: italic 700 2.4rem/1.1 Didot, 'Bodoni MT', Georgia, serif; }
 .vitoria p { margin: 10px 0; }

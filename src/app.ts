@@ -25,6 +25,7 @@ const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as
 const form = el<HTMLFormElement>('form')
 const busca = el<HTMLInputElement>('busca')
 const lista = el<HTMLUListElement>('sugestoes')
+const botaoChutar = form.querySelector('button')!
 const aviso = el('aviso')
 const quadro = el('quadro')
 const linhas = el('linhas')
@@ -35,6 +36,7 @@ let resposta: Diva
 let chutes: Diva[] = []
 let sugestoes: Diva[] = []
 let ativa = -1
+let revelando = false
 
 // O navegador pode bloquear o localStorage; nesse caso o jogo segue sem salvar.
 function ler<T>(chave: string): T | undefined {
@@ -75,6 +77,28 @@ function linha(diva: Diva): HTMLElement {
   return tr
 }
 
+/** Vira as células uma a uma, como cartas, mantendo a atual visível no celular. */
+async function revelar(tr: HTMLElement): Promise<void> {
+  const celulas = [...tr.querySelectorAll('td')]
+  for (const td of celulas) td.classList.add('oculta')
+  quadro.scrollLeft = 0
+  for (const td of celulas) {
+    const fim = td.offsetLeft + td.offsetWidth + 8
+    if (fim > quadro.scrollLeft + quadro.clientWidth) {
+      quadro.scrollTo({ left: fim - quadro.clientWidth, behavior: 'smooth' })
+    }
+    await td.animate(
+      [{ transform: 'rotateX(0)' }, { transform: 'rotateX(90deg)' }],
+      { duration: 200, delay: 120, easing: 'ease-in' },
+    ).finished
+    td.classList.remove('oculta')
+    await td.animate(
+      [{ transform: 'rotateX(-90deg)' }, { transform: 'rotateX(0)' }],
+      { duration: 260, easing: 'ease-out' },
+    ).finished
+  }
+}
+
 function fecharSugestoes(): void {
   sugestoes = []
   ativa = -1
@@ -101,7 +125,7 @@ function abrirSugestoes(): void {
     li.id = `opcao-${i}`
     li.setAttribute('role', 'option')
     li.addEventListener('pointerdown', (e) => e.preventDefault())
-    li.addEventListener('click', () => chutar(d))
+    li.addEventListener('click', () => void chutar(d))
     return li
   }))
   lista.hidden = false
@@ -109,20 +133,33 @@ function abrirSugestoes(): void {
   marcarAtiva(0)
 }
 
-function chutar(diva: Diva): void {
-  if (virouODia()) return
+async function chutar(diva: Diva): Promise<void> {
+  if (revelando || virouODia()) return
   chutes.push(diva)
   salvar(CHAVE_JOGO, { numero, chutes: chutes.map((c) => c.id) })
   busca.value = ''
   aviso.textContent = ''
   fecharSugestoes()
-  linhas.prepend(linha(diva))
+  const nova = linha(diva)
+  linhas.prepend(nova)
   quadro.hidden = false
-  if (diva.id === resposta.id) {
-    salvar(CHAVE_SEQUENCIA, proximaSequencia(ler<Sequencia>(CHAVE_SEQUENCIA), numero))
+  const acertou = diva.id === resposta.id
+  // Salva antes da animação, para não perder nada se a página for recarregada no meio.
+  if (acertou) salvar(CHAVE_SEQUENCIA, proximaSequencia(ler<Sequencia>(CHAVE_SEQUENCIA), numero))
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    revelando = true
+    botaoChutar.disabled = true
+    try {
+      await revelar(nova)
+    } finally {
+      revelando = false
+      botaoChutar.disabled = false
+    }
+  }
+  if (acertou) {
     mostrarVitoria()
     vitoria.focus()
-    vitoria.scrollIntoView({ block: 'center' })
+    vitoria.scrollIntoView({ block: 'center', behavior: 'smooth' })
   } else {
     busca.focus()
   }
@@ -217,9 +254,9 @@ form.addEventListener('submit', (e) => {
   e.preventDefault()
   // Ao clicar em "Chutar" a lista já fechou, então refaz a busca pelo texto.
   const escolhida = sugestoes[ativa] ?? buscar(busca.value, DIVAS, chutes.map((c) => c.id))[0]
-  if (escolhida) chutar(escolhida)
+  if (escolhida) void chutar(escolhida)
   else if (busca.value.trim()) aviso.textContent = 'Essa diva não está na lista ou você já chutou.'
 })
-setInterval(() => { if (!virouODia()) atualizarContagem() }, 1000)
+setInterval(() => { if (!revelando && !virouODia()) atualizarContagem() }, 1000)
 
 iniciar()
