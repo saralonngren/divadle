@@ -7,6 +7,7 @@ import {
 } from './jogo'
 import { MUSICAS } from './musicas'
 import type { Atributo, Diva, Musica, Resultado, Status } from './tipos'
+import { TRECHOS } from './trechos'
 
 const CHAVE_LIVRE = 'divadle:offlimits'
 
@@ -15,9 +16,11 @@ interface JogoLivre { resposta: string; chutes: string[]; vistas: string[]; acer
 /** No modo Off Limits as divas são sorteadas e não há limite por dia. */
 const livre = document.body.dataset.modo === 'offlimits'
 /** No modo Música o jogo mostra um título e a pessoa adivinha a dona. */
-const modoMusica = document.body.dataset.modo === 'musica'
-const CHAVE_JOGO = modoMusica ? 'divadle:musica' : 'divadle:jogo'
-const CHAVE_SEQUENCIA = modoMusica ? 'divadle:musica:sequencia' : 'divadle:sequencia'
+/** O modo Letra é igual, mas mostra um fragmento e só revela o título na vitória. */
+const modoLetra = document.body.dataset.modo === 'letra'
+const modoMusica = modoLetra || document.body.dataset.modo === 'musica'
+const CHAVE_JOGO = modoLetra ? 'divadle:letra' : modoMusica ? 'divadle:musica' : 'divadle:jogo'
+const CHAVE_SEQUENCIA = modoMusica ? `${CHAVE_JOGO}:sequencia` : 'divadle:sequencia'
 
 const COLUNAS: Record<Atributo, { titulo: string; valor: (d: Diva) => string }> = {
   pais: { titulo: 'País', valor: (d) => d.pais },
@@ -211,7 +214,7 @@ function salvarJogo(): void {
 
 async function copiar(botao: HTMLElement): Promise<void> {
   const texto = modoMusica
-    ? textoCompartilharMusica(`Divadle Música #${numero}`, chutes.length)
+    ? textoCompartilharMusica(`Divadle ${modoLetra ? 'Letra' : 'Música'} #${numero}`, chutes.length)
     : textoCompartilhar(livre ? 'Divadle Off Limits' : `Divadle #${numero}`, chutes, resposta)
   try {
     await navigator.clipboard.writeText(texto)
@@ -248,7 +251,7 @@ function mostrarVitoria(): void {
   }
   vitoria.replaceChildren(
     criar('h2', `É ${resposta.nome}!`),
-    ...(modoMusica ? [criar('p', `“${musica.titulo}”, ${musica.ano}`)] : []),
+    ...(modoMusica ? [criar('p', `${modoLetra ? 'A música é ' : ''}“${musica.titulo}”, ${musica.ano}`)] : []),
     criar('p', `Você acertou em ${n} ${n === 1 ? 'tentativa' : 'tentativas'}. ${placar}`),
     botao, rodape,
   )
@@ -262,7 +265,7 @@ function atualizarContagem(): void {
   if (!alvo) return
   const s = Math.floor(msAteProxima(new Date()) / 1000)
   const partes = [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60]
-  alvo.textContent = `Próxima ${modoMusica ? 'música' : 'diva'} em ${partes.map((p) => String(p).padStart(2, '0')).join(':')}`
+  alvo.textContent = `${modoLetra ? 'Próximo trecho' : modoMusica ? 'Próxima música' : 'Próxima diva'} em ${partes.map((p) => String(p).padStart(2, '0')).join(':')}`
 }
 
 function mostrarAcertos(): void {
@@ -292,8 +295,14 @@ function carregarDiario(): void {
   const hoje = dataBrasilia(new Date())
   numero = numeroDoDia(hoje, AGENDA.inicio)
   if (modoMusica) {
-    musica = itemDoDia(numero, MUSICAS)
-    el('musica').textContent = `“${musica.titulo}”`
+    if (modoLetra) {
+      const doDia = itemDoDia(numero, TRECHOS)
+      musica = doDia
+      el('musica').textContent = `“… ${doDia.trecho} …”`
+    } else {
+      musica = itemDoDia(numero, MUSICAS)
+      el('musica').textContent = `“${musica.titulo}”`
+    }
   }
   resposta = porId.get(modoMusica ? musica.diva : divaDoDia(hoje, AGENDA))!
   const salvo = ler<{ numero: number; chutes: string[] }>(CHAVE_JOGO)
@@ -323,7 +332,7 @@ function virouODia(): boolean {
   if (livre) return false
   if (numeroDoDia(dataBrasilia(new Date()), AGENDA.inicio) === numero) return false
   iniciar()
-  aviso.textContent = `Virou o dia! Tem ${modoMusica ? 'música' : 'diva'} nova para adivinhar.`
+  aviso.textContent = `Virou o dia! Tem ${modoLetra ? 'trecho novo' : modoMusica ? 'música nova' : 'diva nova'} para adivinhar.`
   return true
 }
 

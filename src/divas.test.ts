@@ -3,6 +3,7 @@ import { AGENDA } from './agenda'
 import { DIVAS } from './divas'
 import { CONTINENTES } from './jogo'
 import { MUSICAS } from './musicas'
+import { TRECHOS } from './trechos'
 
 it('ids são únicos e toda diva aparece uma única vez na agenda', () => {
   const ids = DIVAS.map((d) => d.id)
@@ -34,4 +35,18 @@ it('músicas têm títulos únicos, diva existente e ano plausível', () => {
 
 it('a dona da música nunca é a diva do dia do modo clássico', () => {
   MUSICAS.forEach((m, i) => expect(m.diva).not.toBe(AGENDA.ordem[i % AGENDA.ordem.length]))
+})
+
+it('trechos são curtos, não entregam o título e têm diva existente', () => {
+  const limpo = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '')
+  expect(new Set(TRECHOS.map((t) => t.titulo)).size).toBe(TRECHOS.length)
+  for (const t of TRECHOS) {
+    expect(t.trecho.split(' ').length, t.titulo).toBeLessThanOrEqual(5)
+    expect(limpo(t.trecho), t.titulo).not.toContain(limpo(t.titulo))
+    expect(DIVAS.some((d) => d.id === t.diva), t.titulo).toBe(true)
+  }
+})
+
+it('nos primeiros dias, os três modos têm divas diferentes', () => {
+  TRECHOS.forEach((t, i) => expect([AGENDA.ordem[i], MUSICAS[i]?.diva]).not.toContain(t.diva))
 })

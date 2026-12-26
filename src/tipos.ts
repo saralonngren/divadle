@@ -20,6 +20,11 @@ export interface Musica {
   ano: number
 }
 
+/** Música do modo Letra, com um fragmento curto (até 5 palavras). */
+export interface Trecho extends Musica {
+  trecho: string
+}
+
 export type Status = 'certo' | 'parcial' | 'errado'
 export type Atributo =
   | 'pais' | 'nascimento' | 'estreia' | 'carreira' | 'generos' | 'idiomas' | 'altura'

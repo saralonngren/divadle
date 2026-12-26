@@ -59,10 +59,10 @@ td.oculta { background: var(--linha); color: transparent; }
 .dicas li { padding: 10px 6px; text-align: center; background: var(--papel); border: 2px solid var(--tinta); border-radius: 8px; line-height: 1.25; }
 .dicas .fechada { color: var(--suave); background: none; border: 2px dashed var(--suave); }
 .dicas strong, .dicas span { display: block; font-size: .85rem; }
-[data-modo='musica'] .quadro { max-width: 520px; margin-inline: auto; }
-[data-modo='musica'] table { min-width: 0; }
-[data-modo='musica'] th:first-child { width: 55%; }
-[data-modo='musica'] td { height: 52px; }
+:is([data-modo='musica'], [data-modo='letra']) .quadro { max-width: 520px; margin-inline: auto; }
+:is([data-modo='musica'], [data-modo='letra']) table { min-width: 0; }
+:is([data-modo='musica'], [data-modo='letra']) th:first-child { width: 55%; }
+:is([data-modo='musica'], [data-modo='letra']) td { height: 52px; }
 .vitoria { max-width: 520px; margin: 0 auto 28px; padding: 24px; text-align: center; color: #fff; background: var(--tinta); border-radius: 12px; }
 .vitoria h2 { margin: 0; font: italic 700 2.4rem/1.1 Didot, 'Bodoni MT', Georgia, serif; }
 .vitoria p { margin: 10px 0; }
